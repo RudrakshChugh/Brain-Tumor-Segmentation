@@ -2,7 +2,7 @@
 seed: 42
 data:
   # Kaggle path; override locally if the dataset is downloaded.
-  root: /kaggle/input/lgg-mri-segmentation
+  root: /kaggle/input/datasets/mateuszbuda/lgg-mri-segmentation/kaggle_3m
   image_size: 256
   val_fraction: 0.15
   test_fraction: 0.15

@@ -45,3 +45,14 @@ def test_split_has_no_patient_overlap(tmp_path):
 def test_split_is_deterministic():
     patients = [f"p{i}" for i in range(50)]
     assert split_patients(patients, seed=7) == split_patients(patients, seed=7)
+
+
+def test_discover_dedupes_duplicate_dataset_copies(tmp_path):
+    make_dataset(tmp_path, patients=2, slices=2)
+    # Second copy of the same patients, as in the Kaggle dataset layout.
+    import shutil
+
+    shutil.copytree(tmp_path / "kaggle_3m", tmp_path / "lgg-mri-segmentation")
+    records = discover_slices(tmp_path)
+    assert len(records) == 4
+    assert all("kaggle_3m" in r.mask for r in records)

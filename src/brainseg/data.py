@@ -26,18 +26,26 @@ def discover_slices(root: str | Path) -> list[SliceRecord]:
     if not root.exists():
         raise FileNotFoundError(f"Dataset root does not exist: {root}")
 
-    records: list[SliceRecord] = []
+    # The Kaggle dataset ships the same slices twice (kaggle_3m/ and
+    # lgg-mri-segmentation/). Dedupe by patient + mask filename, preferring
+    # the kaggle_3m copy, so slices are never double-counted in training.
+    by_key: dict[tuple[str, str], SliceRecord] = {}
     for mask_path in sorted(root.rglob("*_mask.tif")):
         image_path = mask_path.with_name(mask_path.name.replace("_mask.tif", ".tif"))
         if not image_path.exists():
             raise FileNotFoundError(f"Mask without matching image: {mask_path}")
-        records.append(
-            SliceRecord(
-                patient_id=mask_path.parent.name,
-                image=str(image_path),
-                mask=str(mask_path),
-            )
+        record = SliceRecord(
+            patient_id=mask_path.parent.name,
+            image=str(image_path),
+            mask=str(mask_path),
         )
+        key = (record.patient_id, mask_path.name)
+        existing = by_key.get(key)
+        if existing is None or (
+            "kaggle_3m" in mask_path.parts and "kaggle_3m" not in Path(existing.mask).parts
+        ):
+            by_key[key] = record
+    records = sorted(by_key.values(), key=lambda r: (r.patient_id, r.mask))
     if not records:
         raise ValueError(f"No *_mask.tif files found under {root}")
     return records
