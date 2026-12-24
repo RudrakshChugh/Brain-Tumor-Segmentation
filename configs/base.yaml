@@ -1,0 +1,21 @@
+# Baseline config: vanilla U-Net, strict patient-wise split.
+seed: 42
+data:
+  # Kaggle path; override locally if the dataset is downloaded.
+  root: /kaggle/input/lgg-mri-segmentation
+  image_size: 256
+  val_fraction: 0.15
+  test_fraction: 0.15
+model:
+  name: unet
+  base_channels: 32
+training:
+  epochs: 60
+  batch_size: 16
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  patience: 12
+  num_workers: 2
+  mixed_precision: true
+output:
+  dir: /kaggle/working/brainseg-run
