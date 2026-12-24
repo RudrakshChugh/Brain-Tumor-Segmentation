@@ -10,7 +10,8 @@ from pathlib import Path
 import numpy as np
 import torch
 import yaml
-from torch.utils.data import DataLoader
+from PIL import Image
+from torch.utils.data import DataLoader, WeightedRandomSampler
 
 from .data import (
     assert_no_patient_overlap,
@@ -24,7 +25,7 @@ from .data import (
 from .dataset import BrainSliceDataset
 from .losses import DiceBCELoss
 from .metrics import aggregate_slice_metrics, dice_score, hd95, iou_score, precision, sensitivity
-from .model import UNet, count_parameters
+from .model import build_model, count_parameters
 
 
 def set_seed(seed: int) -> None:
@@ -42,10 +43,15 @@ def load_config(path: str | Path) -> dict:
 def evaluate_loader(model, loader, device, threshold: float = 0.5) -> tuple[dict, list[dict]]:
     model.eval()
     rows: list[dict] = []
+    all_probabilities: list[np.ndarray] = []
+    all_truths: list[np.ndarray] = []
     for batch in loader:
         images = batch["image"].to(device)
         logits = model(images)
-        predictions = (torch.sigmoid(logits) > threshold).cpu().numpy()
+        probabilities = torch.sigmoid(logits).cpu().numpy()
+        all_probabilities.append(probabilities[:, 0].astype(np.float16))
+        all_truths.append(batch["mask"].numpy()[:, 0] > 0)
+        predictions = probabilities > threshold
         truths = batch["mask"].numpy()
         for i in range(len(predictions)):
             pred = predictions[i, 0] > 0
@@ -63,7 +69,24 @@ def evaluate_loader(model, loader, device, threshold: float = 0.5) -> tuple[dict
                     "pred_pixels": int(pred.sum()),
                 }
             )
-    return aggregate_slice_metrics(rows), rows
+    metrics = aggregate_slice_metrics(rows)
+    probabilities = np.concatenate(all_probabilities)
+    truths = np.concatenate(all_truths)
+    metrics["max_probability"] = float(probabilities.max())
+    metrics["pred_positive_fraction"] = float((probabilities > threshold).mean())
+    best_threshold, best_dice = threshold, metrics["dice"]
+    for candidate in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7):
+        dice_values = [
+            dice_score(probabilities[i] > candidate, truths[i])
+            for i in range(len(truths))
+            if truths[i].any()
+        ]
+        candidate_dice = float(np.nanmean(dice_values)) if dice_values else 0.0
+        if candidate_dice > best_dice:
+            best_threshold, best_dice = candidate, candidate_dice
+    metrics["best_threshold"] = float(best_threshold)
+    metrics["best_threshold_dice"] = float(best_dice)
+    return metrics, rows
 
 
 def train(config: dict) -> dict:
@@ -96,20 +119,31 @@ def train(config: dict) -> dict:
         )
         for name, patients in split.items()
     }
+    train_records = records_for_patients(records, split["train"])
+    tumour_weight = float(train_cfg.get("tumour_slice_weight", 1.0))
+    sample_weights = []
+    for record in train_records:
+        with Image.open(record.mask) as mask:
+            has_tumour = mask.getextrema()[1] > 0
+        sample_weights.append(tumour_weight if has_tumour else 1.0)
+    train_sampler = WeightedRandomSampler(
+        sample_weights, num_samples=len(sample_weights), replacement=True
+    )
     loaders = {
         name: DataLoader(
             dataset,
             batch_size=int(train_cfg.get("batch_size", 16)),
-            shuffle=(name == "train"),
+            shuffle=False,
+            sampler=train_sampler if name == "train" else None,
             num_workers=int(train_cfg.get("num_workers", 2)),
             pin_memory=torch.cuda.is_available(),
         )
         for name, dataset in datasets.items()
     }
 
-    model = UNet(base_channels=int(model_cfg.get("base_channels", 32))).to(device)
+    model = build_model(str(model_cfg.get("name", "unet")), base_channels=int(model_cfg.get("base_channels", 32))).to(device)
     print(f"Parameters: {count_parameters(model):,}")
-    criterion = DiceBCELoss()
+    criterion = DiceBCELoss(pos_weight=float(train_cfg.get("pos_weight", 10.0)))
     optimiser = torch.optim.AdamW(
         model.parameters(),
         lr=float(train_cfg.get("learning_rate", 1e-3)),
@@ -149,6 +183,10 @@ def train(config: dict) -> dict:
             "val_dice": val_metrics["dice"],
             "val_iou": val_metrics["iou"],
             "val_hd95": val_metrics["hd95"],
+            "val_max_probability": val_metrics.get("max_probability"),
+            "val_pred_positive_fraction": val_metrics.get("pred_positive_fraction"),
+            "val_best_threshold": val_metrics.get("best_threshold"),
+            "val_best_threshold_dice": val_metrics.get("best_threshold_dice"),
             "seconds": round(time.time() - started, 1),
         }
         history.append(row)

@@ -12,10 +12,12 @@ model:
 training:
   epochs: 60
   batch_size: 16
-  learning_rate: 0.001
+  learning_rate: 0.0005
   weight_decay: 0.0001
   patience: 12
   num_workers: 2
   mixed_precision: true
+  pos_weight: 10.0
+  tumour_slice_weight: 3.0
 output:
   dir: /kaggle/working/brainseg-run

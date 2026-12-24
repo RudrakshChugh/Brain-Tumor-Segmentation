@@ -13,7 +13,7 @@ from torch.utils.data import DataLoader
 from .data import discover_slices, records_for_patients
 from .dataset import BrainSliceDataset
 from .metrics import aggregate_slice_metrics
-from .model import UNet
+from .model import build_model
 from .train import evaluate_loader
 
 
@@ -33,7 +33,7 @@ def evaluate_checkpoint(checkpoint_path: str | Path, output_dir: str | Path) -> 
     )
     loader = DataLoader(dataset, batch_size=16, shuffle=False, num_workers=2)
 
-    model = UNet(base_channels=int(config["model"].get("base_channels", 32))).to(device)
+    model = build_model(str(config["model"].get("name", "unet")), base_channels=int(config["model"].get("base_channels", 32))).to(device)
     model.load_state_dict(checkpoint["model_state"])
 
     overall, rows = evaluate_loader(model, loader, device)

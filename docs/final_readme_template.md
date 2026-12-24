@@ -1,0 +1,102 @@
+# Brain Tumour Segmentation with PyTorch
+
+**Live demo:** [Hugging Face Space](DEMO_URL) · **API:** FastAPI + Docker · **Export:** ONNX
+
+Single-slice FLAIR abnormality segmentation for lower-grade glioma MRI, rebuilt in PyTorch with a strict patient-wise evaluation protocol, honest held-out metrics, and a deployable inference stack.
+
+> Research and education only. This is not a medical device and must not be used for diagnosis or clinical decisions.
+
+![Sample predictions](assets/sample_predictions.png)
+
+## Highlights
+
+- Strict **patient-wise split**: no patient appears in train, validation, and test. Slice-level splitting leaks information and inflates Dice; this project avoids it.
+- Held-out evaluation on unseen patients with Dice, IoU, sensitivity, precision, HD95, per-patient Dice, and false positives on tumour-free slices.
+- Model comparison under the same split and seed: vanilla U-Net vs attention U-Net.
+- Production-style inference: CLI, FastAPI service, Docker image, ONNX export with parity check, and a live Gradio demo.
+- Reproducible training config, fixed seed, unit tests, and CI.
+
+## Results
+
+Held-out test set: 16 patients, 540 slices.
+
+| Model | Dice | IoU | Sensitivity | Precision | HD95 | Mean patient Dice |
+|---|---:|---:|---:|---:|---:|---:|
+| Vanilla U-Net | TBD | TBD | TBD | TBD | TBD | TBD |
+| Attention U-Net | TBD | TBD | TBD | TBD | TBD | TBD |
+
+Empty tumour-free slices are excluded from Dice averaging and reported separately as false positives, instead of being scored as perfect predictions.
+
+## Dataset
+
+LGG MRI Segmentation: 110 patients, 3,929 FLAIR slices (1,373 tumour-positive, 2,556 tumour-free).
+
+| Split | Patients | Slices |
+|---|---:|---:|
+| Train | 78 | 2,845 |
+| Validation | 16 | 544 |
+| Test | 16 | 540 |
+
+## Method
+
+- Input: one FLAIR slice, resized to 256×256, per-slice percentile normalisation.
+- Models: U-Net with GroupNorm and SiLU; attention variant adds attention gates on skip connections.
+- Loss: Dice + binary cross-entropy.
+- Optimiser: AdamW with cosine schedule, mixed precision, early stopping on validation Dice.
+- Augmentation: flips, 90-degree rotations, intensity jitter.
+
+## Quickstart
+
+```bash
+pip install -r requirements.txt
+python -m pytest tests -q
+python scripts/predict.py --checkpoint best.pt --image slice.tif --out outputs/prediction
+```
+
+## Train
+
+```bash
+python scripts/train.py --config configs/base.yaml
+python scripts/train.py --config configs/attention.yaml
+python scripts/evaluate.py --checkpoint /kaggle/working/baseline-run/best.pt --out outputs/test
+```
+
+## Serve
+
+```bash
+pip install -r requirements-api.txt
+MODEL_PATH=best.pt uvicorn app.main:app --reload
+```
+
+Docker:
+
+```bash
+docker build -t brainseg .
+docker run -p 8000:8000 -v "$PWD/best.pt:/app/best.pt" brainseg
+```
+
+ONNX export with parity verification:
+
+```bash
+python scripts/export_onnx.py --checkpoint best.pt --out model.onnx
+```
+
+## Repository structure
+
+```text
+configs/        Training configs
+src/brainseg/   Data, model, training, evaluation, inference
+scripts/        Train, evaluate, predict, export entry points
+app/            FastAPI service
+demo/           Gradio demo for Hugging Face Spaces
+tests/          Unit tests
+docs/           Model card and data card
+```
+
+## Limitations
+
+Single FLAIR slice only, no 3D context or other MRI sequences, small patient count, and dataset-specific intensity patterns. Results may not generalise across scanners, protocols, tumour types, or populations.
+
+## Author
+
+Rudraksh Chugh · [GitHub](https://github.com/RudrakshChugh) · [LinkedIn](https://www.linkedin.com/in/Rudraksh-chugh)

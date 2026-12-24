@@ -13,11 +13,16 @@ class DiceBCELoss(nn.Module):
     """
 
     def __init__(self, dice_weight: float = 1.0, bce_weight: float = 1.0,
-                 smooth: float = 1.0) -> None:
+                 smooth: float = 1.0, pos_weight: float | None = None) -> None:
         super().__init__()
         self.dice_weight = dice_weight
         self.bce_weight = bce_weight
         self.smooth = smooth
+        self.register_buffer(
+            "pos_weight",
+            torch.tensor([pos_weight]) if pos_weight else None,
+            persistent=False,
+        )
         self.bce = nn.BCEWithLogitsLoss()
 
     def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
@@ -26,6 +31,7 @@ class DiceBCELoss(nn.Module):
         intersection = (probabilities * targets).sum(dims)
         denominator = probabilities.sum(dims) + targets.sum(dims)
         dice = 1.0 - (2 * intersection + self.smooth) / (denominator + self.smooth)
-        return self.dice_weight * dice.mean() + self.bce_weight * self.bce(
-            logits, targets
+        bce = nn.functional.binary_cross_entropy_with_logits(
+            logits, targets, pos_weight=self.pos_weight
         )
+        return self.dice_weight * dice.mean() + self.bce_weight * bce
