@@ -20,7 +20,7 @@ def normalise_flair(image: np.ndarray) -> np.ndarray:
     low, high = np.percentile(nonzero, [0.5, 99.5])
     if high <= low:
         high = low + 1.0
-    return np.clip((image - low) / (high - low), 0.0, 1.0)
+    return np.clip((image - low) / (high - low), 0.0, 1.0).astype(np.float32)
 
 
 class BrainSliceDataset(Dataset):
@@ -70,7 +70,9 @@ class BrainSliceDataset(Dataset):
                 image = np.rot90(image, rotations)
                 mask = np.rot90(mask, rotations)
             # Mild intensity jitter; masks are never intensity-augmented.
-            image = np.clip(image * rng.uniform(0.9, 1.1) + rng.uniform(-0.05, 0.05), 0, 1)
+            image = np.clip(
+                image * rng.uniform(0.9, 1.1) + rng.uniform(-0.05, 0.05), 0, 1
+            ).astype(np.float32)
 
         return {
             "image": torch.from_numpy(np.ascontiguousarray(image)).unsqueeze(0),
