@@ -32,6 +32,6 @@ class DiceBCELoss(nn.Module):
         denominator = probabilities.sum(dims) + targets.sum(dims)
         dice = 1.0 - (2 * intersection + self.smooth) / (denominator + self.smooth)
         bce = nn.functional.binary_cross_entropy_with_logits(
-            logits, targets, pos_weight=self.pos_weight
+            logits, targets, pos_weight=None if self.pos_weight is None else self.pos_weight.to(logits.device)
         )
         return self.dice_weight * dice.mean() + self.bce_weight * bce

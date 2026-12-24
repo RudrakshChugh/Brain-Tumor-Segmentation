@@ -143,7 +143,7 @@ def train(config: dict) -> dict:
 
     model = build_model(str(model_cfg.get("name", "unet")), base_channels=int(model_cfg.get("base_channels", 32))).to(device)
     print(f"Parameters: {count_parameters(model):,}")
-    criterion = DiceBCELoss(pos_weight=float(train_cfg.get("pos_weight", 10.0)))
+    criterion = DiceBCELoss(pos_weight=float(train_cfg.get("pos_weight", 10.0))).to(device)
     optimiser = torch.optim.AdamW(
         model.parameters(),
         lr=float(train_cfg.get("learning_rate", 1e-3)),
