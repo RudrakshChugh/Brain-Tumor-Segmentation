@@ -1,0 +1,51 @@
+{
+  "protocol": {
+    "split": "patient-wise",
+    "seed": 42,
+    "threshold": 0.5,
+    "train": {
+      "patients": 78,
+      "slices": 2845
+    },
+    "val": {
+      "patients": 16,
+      "slices": 544
+    },
+    "test": {
+      "patients": 16,
+      "slices": 540,
+      "tumour_slices": 192,
+      "empty_slices": 348
+    }
+  },
+  "vanilla_unet": {
+    "best_val_dice": 0.5533552283814687,
+    "checkpoint_epoch": 59,
+    "epochs_run": 60,
+    "test": {
+      "dice": 0.6505367613917207,
+      "iou": 0.5572392267953161,
+      "sensitivity": 0.7938026910740454,
+      "precision": 0.6916093937093344,
+      "hd95": 13.202668763979153,
+      "mean_patient_dice": 0.630065670491991,
+      "empty_slices_with_false_positive": 23
+    }
+  },
+  "attention_unet": {
+    "best_val_dice": 0.5910002871078927,
+    "checkpoint_epoch": 40,
+    "epochs_run": 52,
+    "test": {
+      "dice": 0.6676084598996954,
+      "iou": 0.5858712032208968,
+      "sensitivity": 0.80659215291733,
+      "precision": 0.7133054781478567,
+      "hd95": 10.585103389397807,
+      "mean_patient_dice": 0.629599221692738,
+      "empty_slices_with_false_positive": 33,
+      "tumour_slice_dice": 0.7823359090466351
+    }
+  },
+  "selected_model": "attention_unet"
+}
