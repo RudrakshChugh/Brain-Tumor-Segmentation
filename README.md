@@ -6,7 +6,7 @@ Single-slice FLAIR abnormality segmentation for lower-grade glioma MRI, rebuilt 
 
 > Research and education only. This is not a medical device and must not be used for diagnosis or clinical decisions.
 
-![Sample predictions](assets/sample_predictions.png)
+![Training curves](assets/training_curves.png)
 
 ## Highlights
 
@@ -99,6 +99,10 @@ demo/           Gradio demo for Hugging Face Spaces
 tests/          Unit tests
 docs/           Model card and data card
 ```
+
+## Failure cases
+
+Worst held-out tumour slices are listed in `results/failure_cases.csv`. The dominant failure is completely missed small tumours (predicted mask empty), plus false positives on 33 of 348 tumour-free slices. Per-slice metrics for all 540 test slices are in `results/raw/attention_test_per_slice.csv`.
 
 ## Limitations
 

@@ -1,0 +1,11 @@
+patient_id,image_path,dice,iou,sensitivity,precision,hd95,truth_pixels,pred_pixels
+TCGA_CS_6188_20010812,/kaggle/input/datasets/mateuszbuda/lgg-mri-segmentation/kaggle_3m/TCGA_CS_6188_20010812/TCGA_CS_6188_20010812_14.tif,0.0,0.0,0.0,,,116,0
+TCGA_CS_6188_20010812,/kaggle/input/datasets/mateuszbuda/lgg-mri-segmentation/kaggle_3m/TCGA_CS_6188_20010812/TCGA_CS_6188_20010812_17.tif,0.0,0.0,0.0,,,610,0
+TCGA_DU_6400_19830518,/kaggle/input/datasets/mateuszbuda/lgg-mri-segmentation/kaggle_3m/TCGA_DU_6400_19830518/TCGA_DU_6400_19830518_16.tif,0.0,0.0,0.0,,,111,0
+TCGA_DU_6407_19860514,/kaggle/input/datasets/mateuszbuda/lgg-mri-segmentation/kaggle_3m/TCGA_DU_6407_19860514/TCGA_DU_6407_19860514_34.tif,0.0,0.0,0.0,,,37,0
+TCGA_DU_8165_19970205,/kaggle/input/datasets/mateuszbuda/lgg-mri-segmentation/kaggle_3m/TCGA_DU_8165_19970205/TCGA_DU_8165_19970205_12.tif,0.0,0.0,0.0,,,211,0
+TCGA_DU_8165_19970205,/kaggle/input/datasets/mateuszbuda/lgg-mri-segmentation/kaggle_3m/TCGA_DU_8165_19970205/TCGA_DU_8165_19970205_13.tif,0.0,0.0,0.0,,,430,0
+TCGA_DU_A5TS_19970726,/kaggle/input/datasets/mateuszbuda/lgg-mri-segmentation/kaggle_3m/TCGA_DU_A5TS_19970726/TCGA_DU_A5TS_19970726_9.tif,0.0,0.0,0.0,,,448,0
+TCGA_FG_5964_20010511,/kaggle/input/datasets/mateuszbuda/lgg-mri-segmentation/kaggle_3m/TCGA_FG_5964_20010511/TCGA_FG_5964_20010511_17.tif,0.0,0.0,0.0,,,317,0
+TCGA_FG_7637_20000922,/kaggle/input/datasets/mateuszbuda/lgg-mri-segmentation/kaggle_3m/TCGA_FG_7637_20000922/TCGA_FG_7637_20000922_14.tif,0.0,0.0,0.0,,,344,0
+TCGA_FG_7637_20000922,/kaggle/input/datasets/mateuszbuda/lgg-mri-segmentation/kaggle_3m/TCGA_FG_7637_20000922/TCGA_FG_7637_20000922_15.tif,0.0,0.0,0.0,,,649,0
