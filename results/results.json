@@ -47,5 +47,12 @@
       "tumour_slice_dice": 0.7823359090466351
     }
   },
-  "selected_model": "attention_unet"
+  "selected_model": "attention_unet",
+  "deployment": {
+    "selected_checkpoint": "attention best.pt",
+    "parameters": 7893269,
+    "onnx_parity_max_abs_diff": 1.34e-05,
+    "cpu_ms_per_slice": 263.5,
+    "api_smoke_test": "/health ok, /predict 200"
+  }
 }

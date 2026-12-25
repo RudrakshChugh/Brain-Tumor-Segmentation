@@ -81,6 +81,13 @@ ONNX export with parity verification:
 python scripts/export_onnx.py --checkpoint best.pt --out model.onnx
 ```
 
+## Deployment verified
+
+- Attention U-Net checkpoint: 7,893,269 parameters.
+- ONNX export parity vs PyTorch: max abs diff 1.34e-05.
+- CPU inference: about 264 ms per 256x256 slice on the development laptop.
+- FastAPI smoke test: `/health` ok, `/predict` returned 200 with overlay and disclaimer.
+
 ## Repository structure
 
 ```text
