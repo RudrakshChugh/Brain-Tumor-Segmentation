@@ -1,6 +1,6 @@
 # Brain Tumour Segmentation with PyTorch
 
-**Live demo:** coming with deployment · **API:** FastAPI + Docker · **Export:** ONNX
+**Live demo:** [Hugging Face Space](https://huggingface.co/spaces/RudrakshChugh/brain-tumor-segmentation) · **API:** FastAPI + Docker · **Export:** ONNX
 
 Single-slice FLAIR abnormality segmentation for lower-grade glioma MRI, rebuilt in PyTorch with a strict patient-wise evaluation protocol, honest held-out metrics, and a deployable inference stack.
 

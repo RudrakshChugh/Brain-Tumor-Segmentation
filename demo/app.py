@@ -11,9 +11,16 @@ import urllib.request
 from pathlib import Path
 
 import gradio as gr
+try:
+    import spaces
+except ImportError:
+    spaces = None
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+_here = Path(__file__).resolve().parent
+for _cand in (_here / "src", _here.parent / "src"):
+    if _cand.exists():
+        sys.path.insert(0, str(_cand)); break
 
 from brainseg.inference import load_model, predict_image  # noqa: E402
 
@@ -26,6 +33,7 @@ if not MODEL_PATH.exists() and MODEL_URL:
 model = load_model(MODEL_PATH) if MODEL_PATH.exists() else None
 
 
+@(spaces.GPU(duration=60) if spaces else (lambda f: f))
 def segment(image: Image.Image, threshold: float):
     if model is None:
         raise gr.Error("Model checkpoint is not configured yet.")
