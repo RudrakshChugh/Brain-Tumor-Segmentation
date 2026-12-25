@@ -34,31 +34,39 @@ if not MODEL_PATH.exists() and MODEL_URL:
 model = load_model(MODEL_PATH) if MODEL_PATH.exists() else None
 
 CSS = """
-.gradio-container { max-width: 1180px !important; margin: 0 auto; font-family: Inter, -apple-system, "Segoe UI", Roboto, sans-serif; }
-.hero { padding: 28px 4px 8px 4px; }
+.gradio-container { background: #f7f8fa !important; color: #111827 !important; max-width: 1180px !important; margin: 0 auto; font-family: Inter, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.hero { padding: 28px 4px 8px 4px; color: #111827 !important; }
 .hero h1 { font-size: 34px; line-height: 1.15; margin: 0 0 10px 0; letter-spacing: -0.5px; }
 .hero p { font-size: 16px; line-height: 1.55; margin: 0; max-width: 820px; opacity: 0.85; }
 .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 6px 0; }
-.metric { border: 1px solid rgba(128,128,128,0.28); border-radius: 10px; padding: 14px 16px; }
+.metric { background: #ffffff; color: #111827 !important; border: 1px solid #d7dce3; border-radius: 10px; padding: 14px 16px; }
 .metric .value { font-size: 24px; font-weight: 700; line-height: 1.1; }
 .metric .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; opacity: 0.65; margin-top: 4px; }
-.note { font-size: 13px; line-height: 1.55; opacity: 0.75; }
-.footer { border-top: 1px solid rgba(128,128,128,0.28); margin-top: 22px; padding-top: 14px; font-size: 13px; line-height: 1.6; opacity: 0.8; }
+.note { color: #111827 !important; font-size: 13px; line-height: 1.55; opacity: 0.75; }
+.footer { color: #111827 !important; border-top: 1px solid rgba(128,128,128,0.28); margin-top: 22px; padding-top: 14px; font-size: 13px; line-height: 1.6; opacity: 0.8; }
+
+.hero h1, .hero p, .hero strong, .hero .value, .hero .label, .note, .note strong, .footer, .footer strong, .footer a { color: #111827 !important; }
+.prose h1, .prose h2, .prose h3, .prose strong { color: #111827 !important; }
 @media (max-width: 760px) { .metrics { grid-template-columns: repeat(2, 1fr); } .hero h1 { font-size: 27px; } }
 """
 
 HEADER = """
 <div class="hero">
-  <h1>Brain Tumor Segmentation from MRI</h1>
-  <p>Upload a single FLAIR MRI slice and the model marks the tumor region pixel by pixel.
-  It is a PyTorch Attention U-Net trained on lower-grade glioma MRI with a strict patient-wise
-  split, so every reported score comes from patients the model never saw during training.</p>
+  <h1 style="color:#111827">Brain Tumor Segmentation from MRI</h1>
+  <p>This tool looks at one brain MRI slice and colours the tumor area red.
+  You do not need any medical knowledge to try it.</p>
+  <p style="margin-top:14px"><strong>How to use it</strong></p>
+  <p>Step 1: Choose a sample slice below, or upload your own MRI slice.<br>
+  Step 2: Press the blue <strong>Find tumor</strong> button.<br>
+  Step 3: See the result. Red area means the model thinks that part is tumor.
+  No red area means it found no tumor in that slice.</p>
   <div class="metrics">
-    <div class="metric"><div class="value">0.668</div><div class="label">Test Dice</div></div>
-    <div class="metric"><div class="value">0.630</div><div class="label">Mean patient Dice</div></div>
-    <div class="metric"><div class="value">10.59</div><div class="label">HD95 boundary error</div></div>
-    <div class="metric"><div class="value">110</div><div class="label">Patients, split by patient</div></div>
+    <div class="metric"><div class="value" style="color:#111827">0.668</div><div class="label" style="color:#374151">Accuracy score (Dice)</div></div>
+    <div class="metric"><div class="value" style="color:#111827">110</div><div class="label" style="color:#374151">Patients used</div></div>
+    <div class="metric"><div class="value" style="color:#111827">16</div><div class="label" style="color:#374151">New patients tested</div></div>
+    <div class="metric"><div class="value" style="color:#111827">PyTorch</div><div class="label" style="color:#374151">Attention U-Net model</div></div>
   </div>
+  <p class="note">The model was tested on patients it had never seen before, so the score above is an honest one.</p>
 </div>
 """
 
@@ -81,12 +89,18 @@ def segment(image: Image.Image, threshold: float):
     if model is None:
         raise gr.Error("Model checkpoint is not configured yet.")
     result = predict_image(model, image, threshold=threshold)
-    stats = (
-        f"Tumor pixels: {result['tumour_pixels']:,}\n"
-        f"Tumor fraction of slice: {result['tumour_fraction']:.2%}\n"
-        f"Highest pixel probability: {result['max_probability']:.3f}\n"
-        f"Threshold used: {threshold:.2f}"
-    )
+    if result["tumour_pixels"] > 0:
+        stats = (
+            "The model found a tumor area in this slice.\n"
+            f"It covers about {result['tumour_fraction']:.1%} of the slice "
+            f"({result['tumour_pixels']:,} pixels).\n"
+            "The red area in the result image is the marked tumor."
+        )
+    else:
+        stats = (
+            "The model found no tumor in this slice.\n"
+            "That is why there is no red area in the result image."
+        )
     return result["overlay"], Image.fromarray((result["mask"] * 255).astype("uint8")), stats
 
 
@@ -94,15 +108,15 @@ with gr.Blocks(title="Brain Tumor Segmentation from MRI", css=CSS, theme=gr.them
     gr.HTML(HEADER)
     with gr.Row():
         with gr.Column(scale=1):
-            image_in = gr.Image(type="pil", label="FLAIR MRI slice", height=380)
+            image_in = gr.Image(type="pil", label="Step 1: Your MRI slice", height=380)
             threshold = gr.Slider(
                 0.1, 0.9, value=0.5, step=0.05,
-                label="Decision threshold",
-                info="Lower values mark more pixels as tumor. 0.50 is the evaluated setting.",
+                label="Sensitivity (leave at 0.50)",
+                info="Lower marks more area as tumor. 0.50 is the tested setting.",
             )
             with gr.Row():
                 clear_btn = gr.Button("Clear")
-                run_btn = gr.Button("Segment tumor", variant="primary")
+                run_btn = gr.Button("Step 2: Find tumor", variant="primary")
             gr.HTML(
                 '<p class="note">Best input: one axial FLAIR slice, no text or borders '
                 "around the scan. Composite figures and screenshots of multiple scans "
@@ -117,13 +131,13 @@ with gr.Blocks(title="Brain Tumor Segmentation from MRI", css=CSS, theme=gr.them
                     ["examples/example_no_tumor.png", 0.5],
                 ],
                 inputs=[image_in, threshold],
-                label="Sample slices: tumor, tumor, no tumor",
+                label="Try a sample: first two have a tumor, third has no tumor",
             )
         with gr.Column(scale=1):
-            overlay_out = gr.Image(label="Overlay: predicted tumor in red", height=380)
+            overlay_out = gr.Image(label="Step 3: Result, tumor shown in red", height=380)
             with gr.Row():
-                mask_out = gr.Image(label="Predicted mask", height=220)
-                stats_out = gr.Textbox(label="Result", lines=5)
+                mask_out = gr.Image(label="Tumor shape only (white area)", height=220)
+                stats_out = gr.Textbox(label="What the model found", lines=5)
     gr.HTML(FOOTER)
     run_btn.click(segment, inputs=[image_in, threshold], outputs=[overlay_out, mask_out, stats_out])
     clear_btn.click(lambda: (None, None, None, ""), outputs=[image_in, overlay_out, mask_out, stats_out])
