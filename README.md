@@ -84,6 +84,14 @@ A few evaluation choices worth noting:
 
 Full metrics are stored in `results/results.json`, and per-slice test metrics for all 540 slices are in `results/raw/attention_test_per_slice.csv`.
 
+### Sample Predictions
+
+Held-out test patients, so none of these slices were seen in training. Rows show a strong case, a typical case, a weak case where most of the tumor is missed, and a tumor-free slice where the model correctly predicts nothing.
+
+<p align="center">
+  <img src="assets/sample_predictions.png" width="900">
+</p>
+
 ### Training Curves
 
 <p align="center">
@@ -168,6 +176,7 @@ Model weights are hosted with the demo on Hugging Face rather than stored in thi
 ├── app/
 │   └── main.py                 # FastAPI service
 ├── assets/
+│   ├── sample_predictions.png  # Held-out sample predictions
 │   └── training_curves.png     # Training and validation curves
 ├── configs/
 │   ├── base.yaml               # Vanilla U-Net training config
@@ -187,6 +196,7 @@ Model weights are hosted with the demo on Hugging Face rather than stored in thi
 │   ├── evaluate.py             # Held-out test evaluation
 │   ├── export_onnx.py          # ONNX export with parity check
 │   ├── make_assets.py          # Training curves and failure case list
+│   ├── make_sample_panel.py    # Sample prediction panel from test slices
 │   ├── predict.py              # Single image inference
 │   └── train.py                # Training entry point
 ├── src/brainseg/
